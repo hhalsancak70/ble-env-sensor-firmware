@@ -1,0 +1,80 @@
+References — Borda Environmental Sensing Firmware
+=================================================================
+
+[1] Nordic Semiconductor
+    nRF52840 Product Specification v1.7
+    https://infocenter.nordicsemi.com/pdf/nRF52840_PS_v1.7.pdf
+    (MCU architecture, SysTick, BLE 5.0 radio specifications)
+
+[2] Nordic Semiconductor
+    SoftDevice S140 v7.x API Documentation
+    https://infocenter.nordicsemi.com/topic/sdk_nrf5_v16.0.0/group__nrf__sdh__ble.html
+    (BLE advertisement API: sd_ble_gap_adv_data_set, sd_ble_gap_adv_start)
+
+[3] Texas Instruments
+    HDC1080 Low Power, High Accuracy Digital Humidity Sensor with Temperature Sensor
+    Datasheet SNRS038E, Revised November 2017
+    https://www.ti.com/lit/ds/symlink/hdc1080.pdf
+    (I2C register map, conversion formulas: temperature and humidity)
+
+[4] Sensirion AG
+    SCD41 CO2 Sensor Datasheet v2.0
+    https://sensirion.com/media/documents/48C4B7FB/64C134E7/Sensirion_SCD4x_Datasheet.pdf
+    (Periodic measurement command 0x21B1, data-ready flag, I2C timing)
+
+[5] ISO/IEC JTC1/SC22/WG14
+    ISO/IEC 9899:2011 — Programming Languages: C (C11 Standard)
+    (Language standard governing fixed-width integer types, stdint.h,
+     undefined behaviour for signed integer overflow, etc.)
+
+[6] ARM Limited
+    ARM Cortex-M4 Technical Reference Manual, Revision r0p1
+    https://developer.arm.com/documentation/ddi0439/latest/
+    (SysTick timer, WFI instruction, FPU single-precision operations)
+
+[7] Tukey, J. W. (1977)
+    Exploratory Data Analysis
+    Addison-Wesley, Reading, MA.
+    (Theoretical basis for median filtering as a robust estimator;
+     Chapter 2 covers running medians for time-series data.)
+
+[8] Pitas, I., & Venetsanopoulos, A. N. (1990)
+    Nonlinear Digital Filters: Principles and Applications
+    Kluwer Academic Publishers, Boston.
+    (Analysis of median filter properties: outlier rejection, edge preservation,
+     and comparison with linear (mean) filters for noisy sensor signals.)
+
+[9] Bluetooth SIG
+    Bluetooth Core Specification v5.4
+    https://www.bluetooth.com/specifications/specs/core-specification-5-4/
+    (ADV_IND PDU format, maximum advertising data payload: 31 bytes,
+     AD structure encoding, GAP advertisement parameters)
+
+[10] FreeRTOS / Amazon Web Services
+     FreeRTOS Kernel Developer Docs
+     https://www.freertos.org/RTOS.html
+     (Queue API: xQueueCreate, xQueueSend, xQueueReceive; mutex API;
+      task priorities; referenced in the RTOS bonus section design)
+
+[11] Stroustrup, B. & Sutter, H. (eds.)
+     C++ Core Guidelines — Embedded Systems Supplement
+     https://isocpp.github.io/CppCoreGuidelines/
+     (Design guidance for resource-constrained systems; no-exceptions policy,
+      avoiding heap allocation in safety-critical code)
+
+[12] Ganssle, J. (2008)
+     The Art of Designing Embedded Systems (2nd ed.)
+     Newnes, Burlington, MA.
+     (ISR design, circular buffer patterns, timing loop architecture,
+      power management in bare-metal firmware)
+
+[13] White, E. (2011)
+     Making Embedded Systems: Design Patterns for Great Software
+     O'Reilly Media, Sebastopol, CA.
+     (Platform abstraction layer patterns, state machine design,
+      firmware test strategies — Chapter 4 and Chapter 7)
+
+[14] GNU Project
+     GNU Make Manual v4.4
+     https://www.gnu.org/software/make/manual/make.html
+     (Makefile syntax, PHONY targets, compiler flag variables)
