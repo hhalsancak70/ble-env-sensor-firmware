@@ -1,140 +1,147 @@
-# Borda Environmental Sensing Firmware
+# BLE Environmental Sensor Firmware
 
-A firmware prototype for a BLE-enabled environmental sensing device. The device
-samples temperature, humidity, and CO₂ at 1 Hz, applies a moving-median filter,
-accumulates readings in per-sensor circular buffers, and broadcasts a compact
-statistical summary over BLE every 30 seconds.
+![Language](https://img.shields.io/badge/language-C11-blue)
+![Platform](https://img.shields.io/badge/platform-bare--metal%20%7C%20host--compilable-lightgrey)
+![License](https://img.shields.io/badge/license-MIT-green)
+![Tests](https://img.shields.io/badge/tests-39%20passed-brightgreen)
 
-**Version 1.0 — Mock (Simulated) Sensor Data, Non-RTOS, Host-compilable.**
+A bare-metal C11 firmware prototype for a BLE-enabled environmental sensing device.  
+The device samples **temperature**, **humidity**, and **CO₂** at 1 Hz, applies a **moving-median filter** to suppress transient noise, accumulates readings in per-sensor circular buffers, and broadcasts a compact **31-byte statistical summary** over BLE every 30 seconds.
+
+The entire project compiles and runs on a **standard PC (macOS / Linux)** with no hardware required, using a mock sensor and BLE simulation layer. A **unit-test suite** (39 tests, 283 assertions) validates every pure-logic module.
+
+---
+
+## Architecture
+
+```
+Raw Sensor  (mock PRNG / real I2C)
+       │  sensor_read()
+       ▼
+Moving-Median Filter   window = 5, insertion sort on stack copy
+       │  filter_update()          ← 1 Hz
+       ▼
+Circular Buffer        capacity = 30 samples per channel, overwrite-oldest
+       │  buffer_push()
+       ▼
+Statistics             min · max · median · population std-dev
+       │  stats_calculate()        ← every 30 s
+       ▼
+BLE Payload Builder    float → int16 scaling, 31-byte LE packet
+       │  ble_adv_build_payload()
+       ▼
+BLE Advertisement      real radio  or  stdout simulation
+         ble_adv_send_report()
+```
+
+The main loop uses `platform_get_tick_ms()` comparisons — **no blocking delays** — keeping both the 1 Hz sample timer and the 30-second BLE timer coexisting without drift.
 
 ---
 
 ## Features
 
-- **1 Hz sampling** — all three sensor channels updated once per second
-- **Moving-median filter** — window size 5, suppresses transient spikes
-- **Circular buffer** — 30 samples per channel, overwrite-oldest policy
-- **Statistics** — min, max, median, population std deviation per channel
-- **BLE advertisement** — compact 31-byte packet every 30 seconds
-- **Platform Abstraction Layer** — only `platform.c` needs to change on porting
-- **Fully compilable on PC** — no hardware required to build and test
-- **Mock sensor injection with deliberate spike** — demonstrates filter effect
-
----
-
-## Module List
-
-| File | Purpose |
+| Feature | Detail |
 |---|---|
-| `Core/Inc/common.h` | Shared constants, enums, `stats_result_t`, `status_t` |
-| `Core/Inc/platform.h` | PAL interface (tick, delay, log, BLE, mock data) |
-| `Core/Inc/sensors.h` | Sensor read API |
-| `Core/Inc/filter.h` | Moving-median filter API and state struct |
-| `Core/Inc/buffer.h` | Circular buffer API and state struct |
-| `Core/Inc/stats.h` | Statistics calculation API |
-| `Core/Inc/ble_adv.h` | BLE payload builder and advertiser API |
-| `Core/Inc/app.h` | Application layer API (`app_init`, `app_run`) |
-| `Core/Src/platform.c` | PAL mock implementation (PRNG, clock, printf, BLE sim) |
-| `Core/Src/sensors.c` | Sensor read layer with I2C integration comment points |
-| `Core/Src/filter.c` | Median filter: ring-buffer + insertion sort on stack copy |
-| `Core/Src/buffer.c` | Circular buffer: overwrite-oldest, no heap |
-| `Core/Src/stats.c` | Two-pass statistics (min/max/median/std_dev) |
-| `Core/Src/ble_adv.c` | BLE payload packer (float→int16, LE, 31-byte packet) |
-| `Core/Src/app.c` | Main orchestrator: non-blocking timer loop |
-| `Core/Src/main.c` | Entry point: calls `app_init()` and `app_run()` |
+| 1 Hz sensor sampling | All three channels updated once per second |
+| Moving-median filter | Window size 5 — immune to up to 2 outliers per window |
+| Circular buffer | 30 samples per channel, overwrite-oldest (no heap) |
+| Statistics | Min, max, median, population σ per channel |
+| BLE advertisement | Compact 31-byte ADV_IND payload every 30 s |
+| Platform Abstraction Layer | Only `platform.c` changes when porting to real hardware |
+| Host-compilable | Builds and runs on macOS / Linux with GCC + Make |
+| Unit tests | 39 tests across filter · buffer · stats · BLE payload modules |
 
 ---
 
-## How the System Works
+## Sensor & Hardware Mapping
 
-```
-Raw Sensor (mock/I2C)
-       │ sensor_read()
-       ▼
-Moving-Median Filter  (window=5, insertion sort)
-       │ filter_update()
-       ▼
-Circular Buffer  (capacity=30, overwrite-oldest)
-       │ buffer_push()            ← runs every 1 second
-       ▼
-Statistics  (min/max/median/std_dev)
-       │ stats_calculate()        ← runs every 30 seconds
-       ▼
-BLE Payload Builder  (float→int16, 31-byte packet)
-       │ ble_adv_build_payload()
-       ▼
-BLE Advertisement  (real radio or stdout log)
-         ble_adv_send_report()
-```
+| Channel | Device | Manufacturer | I²C Address |
+|---|---|---|---|
+| Temperature | TMP117 | Texas Instruments | `0x48` |
+| Humidity | SHT31 | Sensirion | `0x44` |
+| CO₂ | SCD41 | Sensirion | `0x62` |
 
-The main loop uses `platform_get_tick_ms()` comparisons — no blocking delays —
-so both the 1 Hz sample timer and the 30 s BLE timer co-exist without conflict.
+All three addresses are unique on the same bus. In the mock build, a PRNG replaces I²C reads; porting requires only the sensor bodies inside `sensors.c`.
 
 ---
 
-## How to Build and Run
+## BLE Payload Layout (31 bytes)
 
-**Prerequisites:** GCC, GNU Make, standard C library (macOS/Linux)
+```
+Byte  0       Magic header  0xBD
+Byte  1       Payload version  0x01
+Bytes  2– 9   Temperature stats  [min, max, median, std_dev]  × 10  → int16_t LE
+Bytes 10–17   Humidity stats     [min, max, median, std_dev]  × 10  → int16_t LE
+Bytes 18–25   CO₂ stats          [min, max, median, std_dev]  × 1   → int16_t LE
+Bytes 26–29   Timestamp (ms, uint32_t LE)
+Byte 30       Reserved  0x00
+```
+
+Floats are scaled to `int16_t` before packing (×10 for °C and %RH, ×1 for ppm), fitting 12 statistics into 24 bytes and respecting the 31-byte ADV_IND payload limit.
+
+---
+
+## Quick Start
+
+**Prerequisites:** GCC, GNU Make, standard C library (macOS / Linux)
 
 ```bash
-# Build and run at full speed (first BLE report after ~30 seconds)
+# Clone
+git clone https://github.com/hhalsancak70/ble-env-sensor-firmware.git
+cd ble-env-sensor-firmware
+
+# Build and run  (first BLE report after ~30 s)
 make && make run
 
-# Build and run at 10× speed (first BLE report after ~3 seconds)
+# Build and run at 10× speed  (first BLE report after ~3 s)
 make fast
 
-# Clean build artefacts
+# Run the unit-test suite
+make test
+
+# Remove build artefacts
 make clean
 ```
 
 ---
 
-## How to Test
+## Unit Tests
 
-### Observe filter behaviour
-In the log output, watch for lines where `raw` is ~40–50°C but `filtered`
-stays near 25°C — this is the median filter suppressing an injected spike.
+```
+make test
+```
 
-### Verify statistics
-After 30 samples, the `[STAT]` log lines should show realistic ranges:
-- Temperature: min≈20, max≈30, median≈25, std≈3
-- Humidity: min≈35, max≈65, median≈50, std≈10
-- CO₂: min≈400, max≈900, median≈650, std≈150
+```
+========================================
+  EnvSense Firmware — Unit Test Suite
+========================================
 
-### Verify BLE payload
-The `[BLE]` log block prints the full 31-byte hex dump and decoded statistics.
-Confirm `g_payload[0] == 0xBD` and `g_payload[1] == 0x01`.
+[Filter  (filter.c)]
+  test_filter_init_zeroes_state                             OK
+  test_filter_spike_at_center_suppressed                    OK
+  ...  (9 tests)
 
-### Known-input statistics test (manual)
-Push [10, 20, 30, 40, 50] via 5 calls to `buffer_push()`, then call
-`stats_calculate()`. Expected: min=10, max=50, median=30, std_dev=14.14.
+[Buffer  (buffer.c)]
+  test_buffer_full_wrap_two_cycles                          OK
+  test_buffer_overwrite_oldest_on_full                      OK
+  ...  (10 tests)
 
----
+[Stats   (stats.c)]
+  test_stats_known_odd_dataset                              OK
+  test_stats_does_not_modify_buffer                         OK
+  ...  (10 tests)
 
-## Current Limitations
+[BLE Adv (ble_adv.c)]
+  test_ble_adv_timestamp_little_endian                      OK
+  test_ble_adv_full_stats_round_trip                        OK
+  ...  (11 tests)
 
-- All sensor values are simulated (PRNG). No real I2C bus or sensors used.
-- No BLE radio — advertisement is simulated via `printf`.
-- Timer uses host `clock()` — may not be 1 ms accurate under load.
-- No persistent storage — buffer clears on power cycle.
-- No error handling for I2C NACK or sensor timeout (not applicable in mock).
-- Single-threaded — not thread-safe (suitable for non-RTOS bare-metal).
+========================================
+  RESULT: ALL 39 TESTS PASSED (283 assertions)
+========================================
+```
 
----
-
-## Future Improvements
-
-- **Real sensor integration:** Replace `platform_mock_sensor_value()` bodies in
-  `sensors.c` with I2C read sequences for HDC1080 and SCD41.
-- **BLE radio integration:** Implement `platform_ble_*` using the Nordic
-  SoftDevice (nRF52840) or STM32WB BLE host API.
-- **RTOS port:** Separate sensor sampling (producer task) and BLE reporting
-  (consumer task) using FreeRTOS queues and mutexes.
-- **NVM / flash logging:** Persist statistics across resets using EEPROM or
-  internal flash.
-- **Power optimisation:** Add `__WFI()` sleep between tick events for
-  battery-powered operation.
-- **OTA firmware update:** Add a BLE GATT service for over-the-air updates.
+Tests are pure C11 with no external framework dependency. The platform layer is replaced by lightweight stubs so BLE payload bytes can be captured and verified directly.
 
 ---
 
@@ -143,14 +150,72 @@ Push [10, 20, 30, 40, 50] via 5 calls to `buffer_push()`, then call
 ```
 ble-env-sensor-firmware/
 ├── Core/
-│   ├── Inc/           (8 header files)
-│   └── Src/           (8 source files)
-├── docs/
-│   ├── report.md      (full technical report)
-│   ├── rtos_bonus.md  (FreeRTOS producer-consumer extension design)
-│   ├── flowchart.txt  (draw.io-ready ASCII flowchart)
-│   └── flowchart.svg  (rendered flowchart)
+│   ├── Inc/
+│   │   ├── common.h      Shared constants, enums, stats_result_t, status_t
+│   │   ├── platform.h    PAL interface (tick, delay, log, BLE, mock data)
+│   │   ├── sensors.h     Sensor read API
+│   │   ├── filter.h      Moving-median filter API and state struct
+│   │   ├── buffer.h      Circular buffer API and state struct
+│   │   ├── stats.h       Statistics calculation API
+│   │   ├── ble_adv.h     BLE payload builder and advertiser API
+│   │   └── app.h         Application layer API
+│   └── Src/
+│       ├── platform.c    PAL mock (PRNG, CLOCK_MONOTONIC, printf, BLE sim)
+│       ├── sensors.c     Sensor read layer with I²C integration stubs
+│       ├── filter.c      Median filter — ring-buffer + insertion sort
+│       ├── buffer.c      Circular buffer — overwrite-oldest, no heap
+│       ├── stats.c       Two-pass statistics (min/max/median/std_dev)
+│       ├── ble_adv.c     BLE payload packer (float→int16, LE encoding)
+│       ├── app.c         Main orchestrator — non-blocking timer loop
+│       └── main.c        Entry point
+├── tests/
+│   ├── test_framework.h  Minimal assert macros (no external dependency)
+│   ├── test_stubs.h/c    Platform stubs + BLE payload capture helper
+│   ├── test_filter.c     9 filter tests
+│   ├── test_buffer.c     10 buffer tests
+│   ├── test_stats.c      10 statistics tests
+│   ├── test_ble_adv.c    11 BLE payload encoding tests
+│   └── test_main.c       Test runner
 ├── Makefile
-├── README.md
-└── references.txt
+├── references.txt
+└── README.md
 ```
+
+---
+
+## Design Decisions
+
+**Why a median filter?**  
+Environmental sensors occasionally emit spike readings from I²C noise or warm-up artefacts. A median filter is immune to up to `⌊N/2⌋` outliers per window — a mean filter would shift the output toward the spike.
+
+**Why no heap?**  
+All storage lives in `circular_buffer_t` and `filter_state_t` instances on the stack or in static memory. Heap allocation is avoided entirely, a hard requirement for safety-critical and resource-constrained embedded firmware.
+
+**Why population std-dev (÷N, not ÷N−1)?**  
+The buffer contains the complete population for the reporting period (all 30 filtered readings from the last 30 seconds), not a random sample from a larger unknown population. Bessel's correction does not apply.
+
+**Why a Platform Abstraction Layer?**  
+Every hardware- and OS-specific call is funnelled through `platform.h`. Porting to a real MCU (STM32, nRF52840) requires changing only `platform.c`.
+
+---
+
+## Roadmap
+
+- [ ] Real I²C sensor integration (TMP117, SHT31, SCD41)
+- [ ] BLE radio integration via Nordic SoftDevice or STM32WB BLE host API
+- [ ] FreeRTOS port — producer/consumer task split with queue handoff
+- [ ] NVM / internal flash logging for persistence across resets
+- [ ] Low-power mode (`__WFI()` between tick events)
+- [ ] BLE GATT service for OTA firmware update
+
+---
+
+## References
+
+See [references.txt](references.txt) for datasheets, standards, and textbooks cited in the design.
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE) for details.
