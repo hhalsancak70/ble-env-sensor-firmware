@@ -141,13 +141,15 @@ Push [10, 20, 30, 40, 50] via 5 calls to `buffer_push()`, then call
 ## Project Structure
 
 ```
-borda/
+ble-env-sensor-firmware/
 ├── Core/
 │   ├── Inc/           (8 header files)
 │   └── Src/           (8 source files)
 ├── docs/
 │   ├── report.md      (full technical report)
-│   └── flowchart.txt  (draw.io-ready ASCII flowchart)
+│   ├── rtos_bonus.md  (FreeRTOS producer-consumer extension design)
+│   ├── flowchart.txt  (draw.io-ready ASCII flowchart)
+│   └── flowchart.svg  (rendered flowchart)
 ├── Makefile
 ├── README.md
 └── references.txt

@@ -44,8 +44,13 @@
  * Internal state
  * ========================================================================= */
 
-/** Tick value (ms) captured at platform_init() — used to compute relative time. */
-static clock_t g_start_clock;
+/*
+ * Wall-clock start time captured at platform_init().
+ * Using CLOCK_MONOTONIC instead of clock() because clock() measures CPU time,
+ * not elapsed wall time — time spent in usleep() is not counted, which causes
+ * the tick counter to stall and all timer comparisons to fail on macOS/Linux.
+ */
+static uint64_t g_start_ms;
 
 /** Internal payload buffer used by BLE simulation. */
 static uint8_t  g_ble_payload[BLE_PAYLOAD_SIZE];
@@ -70,8 +75,11 @@ void platform_init(void)
     /* Seed the pseudo-random number generator for mock sensor data. */
     srand((unsigned int)time(NULL));
 
-    /* Capture the process start time for the monotonic tick counter. */
-    g_start_clock = clock();
+    /* Capture the wall-clock start time for the monotonic tick counter. */
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    g_start_ms = (uint64_t)ts.tv_sec * 1000ULL
+               + (uint64_t)(ts.tv_nsec / 1000000ULL);
 
     /* Initialise the internal BLE payload buffer. */
     memset(g_ble_payload, 0, sizeof(g_ble_payload));
@@ -85,18 +93,22 @@ void platform_init(void)
 /**
  * @brief  Return elapsed milliseconds since platform_init().
  *
- *         clock() returns CPU-time clocks; dividing by CLOCKS_PER_SEC gives
- *         seconds.  Multiplying by 1000 gives milliseconds.
+ *         Uses CLOCK_MONOTONIC for accurate wall-clock elapsed time.
+ *         clock() was not used because it measures CPU time — time spent in
+ *         usleep() is excluded, causing the tick to stall on macOS/Linux.
  *
  *         REAL HARDWARE: return HAL_GetTick() (STM32) or k_uptime_get_32()
  *         (Zephyr) or similar vendor API.
  *
- * @return Elapsed time in milliseconds (uint32_t, wraps at ~49 days).
+ * @return Elapsed wall-clock time in milliseconds (uint32_t, wraps at ~49 days).
  */
 uint32_t platform_get_tick_ms(void)
 {
-    clock_t now = clock();
-    return (uint32_t)(((double)(now - g_start_clock) / CLOCKS_PER_SEC) * 1000.0);
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    uint64_t now_ms = (uint64_t)ts.tv_sec * 1000ULL
+                    + (uint64_t)(ts.tv_nsec / 1000000ULL);
+    return (uint32_t)(now_ms - g_start_ms);
 }
 
 /**

@@ -1,9 +1,3 @@
-Student Name: Hüseyin Alsancak
-Course / Program: Borda Academy
-Submission Date: 12.04.2026
-
----
-
 # Borda Environmental Sensing Firmware — Technical Report
 
 **Date:** 2026-04-12  
