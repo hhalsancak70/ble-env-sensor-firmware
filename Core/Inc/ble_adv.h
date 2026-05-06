@@ -1,6 +1,6 @@
 /**
  * @file    ble_adv.h
- * @brief   BLE Advertisement (Report) API for the Borda firmware.
+ * @brief   BLE Advertisement (Report) API for the EnvSense firmware.
  *
  *          Builds a compact binary payload encoding the statistics results
  *          for all three sensors, and requests the platform layer to update
@@ -18,7 +18,7 @@
  *            - CO₂         : ×1   → e.g. 620 ppm  → 620  (integer already)
  *
  *          Payload layout (31 bytes total — matches max BLE ADV payload):
- *            [0]         Magic header byte  (0xBD — Borda signature)
+ *            [0]         Magic header byte  (0xBD — EnvSense signature)
  *            [1]         Payload version    (0x01)
  *            [2..9]      Temperature stats  (4 × int16_t: min, max, med, std)
  *            [10..17]    Humidity stats     (4 × int16_t)
@@ -38,7 +38,7 @@
  * ========================================================================= */
 
 #define BLE_PAYLOAD_SIZE     31U   /**< Maximum ADV_IND usable payload bytes  */
-#define BLE_MAGIC_HEADER     0xBDU /**< Borda firmware packet signature byte  */
+#define BLE_MAGIC_HEADER     0xBDU /**< EnvSense firmware packet signature byte */
 #define BLE_PAYLOAD_VERSION  0x01U /**< Payload structure version             */
 
 /** Scale factors applied before float→int16 conversion. */

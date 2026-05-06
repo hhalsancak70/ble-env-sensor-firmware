@@ -1,6 +1,6 @@
 /**
  * @file    app.h
- * @brief   Application-Level API for the Borda firmware.
+ * @brief   Application-Level API for the EnvSense firmware.
  *
  *          The app module is the top-level orchestrator.  It co-ordinates:
  *            - Sensor sampling (1 Hz)

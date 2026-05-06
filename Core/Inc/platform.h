@@ -1,6 +1,6 @@
 /**
  * @file    platform.h
- * @brief   Platform Abstraction Layer (PAL) for the Borda firmware.
+ * @brief   Platform Abstraction Layer (PAL) for the EnvSense firmware.
  *
  *          All hardware- and OS-specific calls are funnelled through this
  *          interface, keeping every other module fully portable.

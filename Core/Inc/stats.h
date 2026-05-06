@@ -1,6 +1,6 @@
 /**
  * @file    stats.h
- * @brief   Statistics Calculation API for the Borda firmware.
+ * @brief   Statistics Calculation API for the EnvSense firmware.
  *
  *          Computes min, max, median, and population standard deviation over
  *          the contents of one sensor's circular buffer.

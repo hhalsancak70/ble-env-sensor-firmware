@@ -1,7 +1,7 @@
 /**
  * @file    common.h
  * @brief   Shared constants, enumerations, and data structures for the
- *          Borda Environmental Sensing Firmware.
+ *          EnvSense Environmental Sensing Firmware.
  *
  *          This header is included by all modules. It defines the fundamental
  *          types and constants that form the backbone of the system:

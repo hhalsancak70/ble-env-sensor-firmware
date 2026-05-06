@@ -85,7 +85,7 @@ void platform_init(void)
     memset(g_ble_payload, 0, sizeof(g_ble_payload));
 
     platform_log("==============================================");
-    platform_log(" Borda Environmental Sensing Firmware v1.0  ");
+    platform_log(" EnvSense Environmental Sensing Firmware v1.0 ");
     platform_log(" Mode: MOCK DATA (no real hardware)         ");
     platform_log("==============================================");
 }
@@ -255,7 +255,7 @@ float platform_mock_sensor_value(sensor_t sensor)
 void platform_ble_init(void)
 {
     platform_log("[BLE ] Subsystem initialised (MOCK — no radio present)");
-    platform_log("[BLE ] Device name: Borda-EnvSensor");
+    platform_log("[BLE ] Device name: EnvSense");
     platform_log("[BLE ] ADV interval: %.1f s", (float)BLE_REPORT_PERIOD_MS / 1000.0f);
 }
 

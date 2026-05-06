@@ -1,6 +1,7 @@
 # Compiled firmware binaries
 borda_firmware
 borda_firmware_fast
+envs_test
 
 # Build logs and run output
 *.log

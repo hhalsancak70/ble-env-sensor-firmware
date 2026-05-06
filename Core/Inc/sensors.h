@@ -1,6 +1,6 @@
 /**
  * @file    sensors.h
- * @brief   Sensor Read Layer API for the Borda firmware.
+ * @brief   Sensor Read Layer API for the EnvSense firmware.
  *
  *          Provides a uniform interface for reading the three environmental
  *          sensors (temperature, humidity, CO₂) regardless of whether real

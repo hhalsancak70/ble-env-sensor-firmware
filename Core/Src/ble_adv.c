@@ -167,7 +167,7 @@ void ble_adv_build_payload(const stats_result_t *temp_stats,
     /* Clear the payload buffer before rebuilding. */
     memset(g_payload, 0, sizeof(g_payload));
 
-    /* Byte 0: Magic header — identifies this packet as a Borda sensor report. */
+    /* Byte 0: Magic header — identifies this packet as an EnvSense sensor report. */
     g_payload[pos++] = BLE_MAGIC_HEADER;      /* 0xBD */
 
     /* Byte 1: Payload version — allows future format changes. */

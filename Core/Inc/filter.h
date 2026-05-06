@@ -1,6 +1,6 @@
 /**
  * @file    filter.h
- * @brief   Moving-Median Filter API for the Borda firmware.
+ * @brief   Moving-Median Filter API for the EnvSense firmware.
  *
  *          Declares the filter state structure and the two public functions:
  *            - filter_init()   — Reset filter state for a channel.

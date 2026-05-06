@@ -1,6 +1,6 @@
 /**
  * @file    main.c
- * @brief   Firmware Entry Point — Borda Environmental Sensing Device.
+ * @brief   Firmware Entry Point — EnvSense Environmental Sensing Device.
  *
  *          This file contains the sole entry point, main().
  *

@@ -1,4 +1,4 @@
-References — Borda Environmental Sensing Firmware
+References — EnvSense Environmental Sensing Firmware
 =================================================================
 
 [1] Nordic Semiconductor
